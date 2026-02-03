@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Space Harvest">
+    <meta name="theme-color" content="#1a1a2e">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect fill='%2300ff88' width='512' height='512' rx='100'/%3E%3Ctext x='50%25' y='55%25' font-size='280' text-anchor='middle' dominant-baseline='middle'%3E🚀%3C/text%3E%3C/svg%3E">
+    <title>Space Harvest</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            font-family: 'Arial Black', sans-serif;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            max-width: 500px;
+            height: 100vh;
+            max-height: 900px;
+            background: linear-gradient(180deg, #0a0a1a 0%, #1a1a3e 100%);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+            overflow: hidden;
+        }
+
+        #gameCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            touch-action: none;
+        }
+
+        #ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            color: white;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .stat {
+            background: rgba(0,0,0,0.8);
+            padding: 12px 20px;
+            border-radius: 15px;
+            font-size: 20px;
+            text-shadow: 0 0 10px #00ff88;
+            border: 2px solid #00ff88;
+            margin-bottom: 10px;
+            display: inline-block;
+        }
+
+        #timeBar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 8px;
+            background: linear-gradient(90deg, #00ff88, #ffaa00);
+            width: 100%;
+            box-shadow: 0 0 15px #00ff88;
+        }
+
+        #startScreen, #gameOver, #installHelp {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            color: white;
+            padding: 20px;
+        }
+
+        #gameOver, #installHelp {
+            display: none;
+        }
+
+        h1 {
+            font-size: clamp(32px, 8vw, 56px);
+            background: linear-gradient(45deg, #00ff88, #00ffff, #ff00ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 15px;
+            animation: rainbow 3s infinite;
+            text-align: center;
+        }
+
+        @keyframes rainbow {
+            0%, 100% { filter: hue-rotate(0deg); }
+            50% { filter: hue-rotate(360deg); }
+        }
+
+        .instructions {
+            font-size: clamp(14px, 3.5vw, 18px);
+            margin: 10px 20px;
+            text-align: center;
+            line-height: 1.8;
+            max-width: 90%;
+            color: #00ff88;
+        }
+
+        button {
+            margin-top: 20px;
+            padding: 18px 50px;
+            font-size: clamp(20px, 5vw, 28px);
+            background: linear-gradient(135deg, #00ff88 0%, #00ffff 100%);
+            color: #000;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.6);
+            transition: all 0.3s;
+            font-family: 'Arial Black', sans-serif;
+        }
+
+        button:active {
+            transform: scale(0.95);
+            box-shadow: 0 0 50px rgba(0, 255, 255, 0.8);
+        }
+
+        #combo {
+            position: absolute;
+            top: 30%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: clamp(36px, 8vw, 56px);
+            color: #ffd700;
+            text-shadow: 0 0 30px #ffd700;
+            opacity: 0;
+            pointer-events: none;
+            font-weight: bold;
+            z-index: 50;
+        }
+
+        @keyframes comboAnim {
+            0% { opacity: 0; transform: translateX(-50%) scale(0.5); }
+            50% { opacity: 1; transform: translateX(-50%) scale(1.3); }
+            100% { opacity: 0; transform: translateX(-50%) scale(1); }
+        }
+
+        .emoji {
+            font-size: clamp(24px, 6vw, 36px);
+        }
+
+        #highScore {
+            color: #ffd700;
+            margin-top: 15px;
+            font-size: clamp(16px, 4vw, 20px);
+        }
+
+        .installBtn {
+            background: linear-gradient(135deg, #ff00ff 0%, #00ffff 100%);
+            margin-top: 10px;
+        }
+
+        .installStep {
+            background: rgba(0, 255, 136, 0.1);
+            border: 2px solid #00ff88;
+            border-radius: 15px;
+            padding: 15px;
+            margin: 10px 0;
+            text-align: left;
+            max-width: 400px;
+        }
+
+        .installStep strong {
+            color: #00ffff;
+            display: block;
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <div id="timeBar"></div>
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="ui">
+            <div class="stat">🌾 Score: <span id="score">0</span></div>
+            <div class="stat">⏱️ Time: <span id="time">60</span>s</div>
+        </div>
+
+        <div id="combo">COMBO x<span id="comboNum">0</span>!</div>
+
+        <div id="startScreen">
+            <h1>🚀 SPACE HARVEST 🌾</h1>
+            <div class="instructions">
+                <p class="emoji">👨‍🚀</p>
+                <p><strong>You're a space farmer!</strong></p>
+                <p>🌾 Catch falling crops by moving left/right</p>
+                <p>✨ Golden crops = BONUS points!</p>
+                <p>💣 Avoid asteroids (they're bad!)</p>
+                <p>⏱️ Collect as many as you can in 60 seconds!</p>
+                <p><em>Build combos for multipliers!</em></p>
+            </div>
+            <button id="startBtn">🚀 START HARVEST</button>
+            <button class="installBtn" id="helpBtn">📱 How to Install as App</button>
+        </div>
+
+        <div id="installHelp">
+            <h1>📱 INSTALL GUIDE</h1>
+            <div class="instructions">
+                <div class="installStep">
+                    <strong>iPhone/iPad (Safari):</strong>
+                    1. Tap the Share button (📤)<br>
+                    2. Scroll down and tap "Add to Home Screen"<br>
+                    3. Tap "Add" in the top right
+                </div>
+                <div class="installStep">
+                    <strong>Android (Chrome):</strong>
+                    1. Tap the three dots menu (⋮)<br>
+                    2. Tap "Add to Home screen" or "Install app"<br>
+                    3. Tap "Add" or "Install"
+                </div>
+                <div class="installStep">
+                    <strong>Desktop:</strong>
+                    Save this HTML file to your computer and open it anytime!
+                </div>
+            </div>
+            <button id="backBtn">⬅️ BACK TO GAME</button>
+        </div>
+
+        <div id="gameOver">
+            <h1>🌟 HARVEST COMPLETE! 🌟</h1>
+            <p style="font-size: clamp(28px, 6vw, 36px); margin: 20px; color: #00ff88;">
+                Final Score: <span id="finalScore">0</span>
+            </p>
+            <p id="highScore">🏆 High Score: <span id="highScoreValue">0</span></p>
+            <button id="restartBtn">🔄 HARVEST AGAIN</button>
+            <button id="shareBtn" style="margin-top: 10px; background: linear-gradient(135deg, #ff00ff 0%, #00ffff 100%);">
+                📤 SHARE SCORE
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        function resizeCanvas() {
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        let gameRunning = false;
+        let score = 0;
+        let timeLeft = 60;
+        let combo = 0;
+        let comboTimer = 0;
+        let highScore = localStorage.getItem('spaceHarvestHighScore') || 0;
+        let frameCount = 0;
+
+        const player = {
+            x: canvas.width / 2,
+            y: canvas.height - 100,
+            width: 60,
+            height: 60,
+            speed: 8,
+            targetX: canvas.width / 2
+        };
+
+        let fallingItems = [];
+        let particles = [];
+        let stars = [];
+
+        const cropTypes = [
+            { emoji: '🌾', points: 10, color: '#ffd93d' },
+            { emoji: '🌽', points: 15, color: '#ffaa00' },
+            { emoji: '🥕', points: 20, color: '#ff6b35' },
+            { emoji: '🍅', points: 25, color: '#ff0000' },
+            { emoji: '✨', points: 50, color: '#ffd700', isGolden: true }
+        ];
+
+        function init() {
+            score = 0;
+            timeLeft = 60;
+            combo = 0;
+            comboTimer = 0;
+            frameCount = 0;
+            fallingItems = [];
+            particles = [];
+            stars = [];
+            player.x = canvas.width / 2;
+            player.targetX = canvas.width / 2;
+            
+            for (let i = 0; i < 100; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: Math.random() * 2
+                });
+            }
+            
+            updateUI();
+        }
+
+        document.getElementById('startBtn').addEventListener('click', startGame);
+        document.getElementById('restartBtn').addEventListener('click', startGame);
+        
+        document.getElementById('helpBtn').addEventListener('click', function() {
+            document.getElementById('startScreen').style.display = 'none';
+            document.getElementById('installHelp').style.display = 'flex';
+        });
+        
+        document.getElementById('backBtn').addEventListener('click', function() {
+            document.getElementById('installHelp').style.display = 'none';
+            document.getElementById('startScreen').style.display = 'flex';
+        });
+
+        function startGame() {
+            document.getElementById('startScreen').style.display = 'none';
+            document.getElementById('gameOver').style.display = 'none';
+            document.getElementById('installHelp').style.display = 'none';
+            gameRunning = true;
+            init();
+            gameLoop();
+            startTimer();
+        }
+
+        // Touch and mouse controls
+        canvas.addEventListener('touchmove', function(e) {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const rect = canvas.getBoundingClientRect();
+            player.targetX = (touch.clientX - rect.left) * (canvas.width / rect.width);
+        });
+
+        canvas.addEventListener('touchstart', function(e) {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const rect = canvas.getBoundingClientRect();
+            player.targetX = (touch.clientX - rect.left) * (canvas.width / rect.width);
+        });
+
+        canvas.addEventListener('mousemove', function(e) {
+            const rect = canvas.getBoundingClientRect();
+            player.targetX = (e.clientX - rect.left) * (canvas.width / rect.width);
+        });
+
+        function startTimer() {
+            const timerInterval = setInterval(() => {
+                if (!gameRunning) {
+                    clearInterval(timerInterval);
+                    return;
+                }
+                timeLeft--;
+                document.getElementById('time').textContent = timeLeft;
+                document.getElementById('timeBar').style.width = (timeLeft / 60 * 100) + '%';
+                
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function endGame() {
+            gameRunning = false;
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('spaceHarvestHighScore', highScore);
+            }
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('highScoreValue').textContent = highScore;
+            document.getElementById('gameOver').style.display = 'flex';
+        }
+
+        function spawnItem() {
+            if (Math.random() < 0.03) {
+                const isAsteroid = Math.random() < 0.2;
+                const crop = isAsteroid ? null : cropTypes[Math.floor(Math.random() * cropTypes.length)];
+                
+                fallingItems.push({
+                    x: Math.random() * (canvas.width - 40) + 20,
+                    y: -40,
+                    width: 40,
+                    height: 40,
+                    speed: 2 + Math.random() * 3,
+                    crop: crop,
+                    isAsteroid: isAsteroid,
+                    rotation: 0
+                });
+            }
+        }
+
+        function createParticles(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 10,
+                    vy: (Math.random() - 0.5) * 10 - 5,
+                    life: 40,
+                    color: color,
+                    size: Math.random() * 4 + 2
+                });
+            }
+        }
+
+        function showCombo() {
+            const comboEl = document.getElementById('combo');
+            document.getElementById('comboNum').textContent = combo;
+            comboEl.style.animation = 'none';
+            setTimeout(() => {
+                comboEl.style.animation = 'comboAnim 1s ease-out';
+            }, 10);
+        }
+
+        function updatePlayer() {
+            const diff = player.targetX - player.x;
+            player.x += diff * 0.15;
+            player.x = Math.max(player.width / 2, Math.min(canvas.width - player.width / 2, player.x));
+        }
+
+        function checkCollision(item) {
+            const dist = Math.hypot(player.x - item.x, player.y - item.y);
+            if (dist < (player.width / 2 + item.width / 2)) {
+                if (item.isAsteroid) {
+                    score = Math.max(0, score - 50);
+                    combo = 0;
+                    createParticles(item.x, item.y, '#ff0000', 20);
+                } else {
+                    const points = item.crop.points * (combo + 1);
+                    score += points;
+                    combo++;
+                    comboTimer = 120;
+                    if (combo > 1) showCombo();
+                    createParticles(item.x, item.y, item.crop.color, 15);
+                }
+                return true;
+            }
+            return false;
+        }
+
+        function updateUI() {
+            document.getElementById('score').textContent = score;
+        }
+
+        function draw() {
+            ctx.fillStyle = 'rgba(10, 10, 26, 0.4)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw stars
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            stars.forEach(star => {
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Draw particles
+            particles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.3;
+                const alpha = p.life / 40;
+                ctx.fillStyle = p.color + Math.floor(alpha * 255).toString(16).padStart(2, '0');
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            particles = particles.filter(p => p.life-- > 0);
+
+            // Draw falling items
+            fallingItems.forEach(item => {
+                item.y += item.speed;
+                item.rotation += 0.1;
+                
+                ctx.save();
+                ctx.translate(item.x, item.y);
+                ctx.rotate(item.rotation);
+                
+                if (item.isAsteroid) {
+                    ctx.fillStyle = '#8b4513';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, item.width / 2, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.font = '30px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('💣', 0, 0);
+                } else {
+                    if (item.crop.isGolden) {
+                        ctx.shadowBlur = 20;
+                        ctx.shadowColor = '#ffd700';
+                    }
+                    ctx.font = '35px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(item.crop.emoji, 0, 0);
+                    ctx.shadowBlur = 0;
+                }
+                
+                ctx.restore();
+            });
+
+            // Draw player
+            ctx.save();
+            ctx.translate(player.x, player.y);
+            
+            ctx.shadowBlur = 25;
+            ctx.shadowColor = '#00ff88';
+            ctx.fillStyle = '#00ff88';
+            ctx.beginPath();
+            ctx.arc(0, 0, player.width / 2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.shadowBlur = 0;
+            ctx.font = '45px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('🧺', 0, 0);
+            
+            ctx.restore();
+        }
+
+        function gameLoop() {
+            if (!gameRunning) return;
+
+            frameCount++;
+            spawnItem();
+            updatePlayer();
+
+            if (comboTimer > 0) {
+                comboTimer--;
+                if (comboTimer === 0) combo = 0;
+            }
+
+            fallingItems = fallingItems.filter(item => {
+                if (checkCollision(item)) return false;
+                return item.y < canvas.height + 50;
+            });
+
+            updateUI();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Share functionality
+        document.getElementById('shareBtn').addEventListener('click', async () => {
+            const shareText = `I scored ${score} points in Space Harvest! 🚀🌾 Can you beat my score?`;
+            
+            if (navigator.share) {
+                try {
+                    await navigator.share({
+                        title: 'Space Harvest',
+                        text: shareText
+                    });
+                } catch (err) {
+                    copyToClipboard(shareText);
+                }
+            } else {
+                copyToClipboard(shareText);
+            }
+        });
+
+        function copyToClipboard(text) {
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(text).then(() => {
+                    alert('Score copied! 📋 Share it with your friends!');
+                });
+            } else {
+                alert(`My score: ${score} points! 🚀🌾`);
+            }
+        }
+    </script>
+</body>
+</html>
